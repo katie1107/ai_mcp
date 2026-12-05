@@ -1,0 +1,5 @@
+{
+    // Use the uv-managed venv (mcp 2.x) instead of the global Python (mcp 1.x),
+    // so Pylance can resolve mcp.server.mcpserver.
+    "python.defaultInterpreterPath": "${workspaceFolder}/starter-kit/.venv/Scripts/python.exe"
+}
