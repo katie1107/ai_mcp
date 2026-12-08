@@ -32,7 +32,7 @@ def register(mcp):
             (like_pattern, like_pattern, MAX_RESULTS),
         ).fetchall()
         if not rows:
-            return f"No items found matching '{query}'"
+            return f"No items found matching '{sanitized}'"
         return json.dumps([dict(row) for row in rows], ensure_ascii=False,  
                           indent=2)
         

@@ -13,6 +13,8 @@ from pathlib import Path
 from src.audit import AuditLogger
 
 from mcp.server.mcpserver.exceptions import ToolError as MCPToolError
+# 주의: src.validation 은 이 모듈의 ErrorCode/ToolError 를 import 하므로,
+# 여기서 모듈 최상단에 import 하면 순환 import 가 된다 → 사용하는 메서드 안에서 import 한다.
 
 
 class ErrorCode(str, Enum):
@@ -75,8 +77,12 @@ class AppContext:
 
     @classmethod
     def load(cls, base_dir: Path | None = None) -> "AppContext":
+        from src.validation import validate_path
+
         base = base_dir or Path(__file__).resolve().parent.parent
         data_dir = base / "data"
+        # base_dir 는 None 일 수 있으므로 실제 기준 경로(base)로 검증한다
+        data_dir = validate_path(str(data_dir), str(base))
 
         db = cls._init_db(data_dir / "inventory.csv")
         # for policy search
@@ -120,12 +126,15 @@ class AppContext:
         return db
     @staticmethod
     def _init_policies(policies_dir: Path) -> list[PolicyDoc]:
+        from src.validation import validate_doc_id
+
         docs: list[PolicyDoc] = []
         if not policies_dir.exists() or not policies_dir.is_dir():
             return docs
         for md_file in sorted(policies_dir.glob("*.md")):
             doc_id = md_file.stem
-            title = doc_id.replace("-", " ").title()
+            validated_doc_id  = validate_doc_id(doc_id)
+            title = validated_doc_id.replace("-", " ").title()
             tags: list[str] = []
             text = md_file.read_text(encoding="utf-8")
             fm_match = re.search(r"^---\s*\n(.*?)\n---", text, re.DOTALL)

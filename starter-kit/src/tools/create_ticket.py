@@ -3,6 +3,7 @@ from __future__ import annotations
 import json
 from mcp.server.mcpserver import Context
 from  src.models import ToolError, ErrorCode, Ticket
+from src.validation import validate_ticket_input
 import datetime
 
 def normalize_text(text: str) -> str:
@@ -27,24 +28,28 @@ def register(mcp):
         Uses a two-step process: first call with confirm=False
         returns a preview, then call again with confirm=True to  actually create the ticket.
         
-        Supports idempotency: if an idempotency_key is provided and matches 
-        an  existing  ticket, the existing ticket is return instead of creating a duplicate.
-        
+        Supports idempotency: an idempotency key is generated from the title and body
+        (whitespace-insensitive). If an existing ticket has the same key, no new ticket
+        is created and a CONFLICT error is returned instead.
+
         Args:
-            title (str): The title of the ticket.
-            body (str): The detailed description of the issue.
-            priority (str): The priority level of the ticket (low, medium, high).
+            title (str): The title of the ticket (at least 3 characters).
+            body (str): The detailed description of the issue (at least 10 characters).
+            priority (str): The priority level of the ticket (low, medium, high, critical).
             confirm (bool): If True, actually create the ticket; if False, return a preview.
             ctx: MCP request context (injected automatically).
         Returns:
             Preview text (if confirm=False) or JSON of  the created ticket.
         """
         # TODO: Validate inputs
-        if len(title) < 3:
-            raise ToolError(ErrorCode.INVALID_ARGUMENT, "Title must be at least 3 characters long.")
+        validated_input = validate_ticket_input(title, body, priority)
+        title = validated_input["title"]
+        body = validated_input["body"]
+        priority = validated_input["priority"]
+        
         # TODO: Preview mode (confirm=False)
         if not confirm:
-            return f"Preview: Ticket title '{title}', body: '{body}', priority '{priority}'. Ask to User for confirmation before creating the ticket.Set Confirm=True to create the ticket."
+            return f"Preview: Ticket title '{title}', body: '{body}', priority '{priority}'. Ask the user for confirmation before creating the ticket. Set confirm=True to create the ticket."
         
         # TODO: Idempotency check
         idempotency_key = generate_idempotency_key(title, body)
