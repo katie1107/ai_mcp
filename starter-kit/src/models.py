@@ -10,6 +10,7 @@ import re
 from dataclasses import dataclass, field
 from enum import Enum
 from pathlib import Path
+from src.audit import AuditLogger
 
 from mcp.server.mcpserver.exceptions import ToolError as MCPToolError
 
@@ -52,7 +53,16 @@ class PolicyDoc:
     tags: list[str] = field(default_factory=list)
     
 # TODO (Episode 8): Define Ticket dataclass
-
+@dataclass
+class Ticket:
+    ticket_id: str
+    title: str    
+    priority: str
+    body: str
+    status: str
+    created_at: str
+    idempotency_key: str | None = None
+    assigned_to: str | None = None
 
 @dataclass
 class AppContext:
@@ -60,7 +70,8 @@ class AppContext:
     # TODO (Episode 7): Add policies field
     policies: list[PolicyDoc]
     # TODO (Episode 8): Add tickets_file field
-    # TODO (Episode 14): Add audit_logger: AuditLogger field
+    tickets_file: Path 
+    audit_logger: AuditLogger = field(default_factory=AuditLogger)
 
     @classmethod
     def load(cls, base_dir: Path | None = None) -> "AppContext":
@@ -70,9 +81,13 @@ class AppContext:
         db = cls._init_db(data_dir / "inventory.csv")
         # for policy search
         policies = cls._init_policies(data_dir / "policies")
+        # for ticket management
+        tickets_file = data_dir / "tickets"/ "tickets.jsonl"
+        tickets_file.parent.mkdir(parents=True, exist_ok=True)
 
         return cls(
-            db=db, policies=policies
+            db=db, policies=policies, tickets_file=tickets_file,
+            audit_logger=AuditLogger(base / "logs"),
         )
 
     @staticmethod
@@ -128,12 +143,25 @@ class AppContext:
     # TODO (Episode 8): Add tickets helpers (load_tickets, next_ticket_id, append_ticket)
     def load_tickets(self) -> list[Ticket]:
         tickets: list[Ticket] = []
-
+        if not self.tickets_file.exists():
+            return tickets
+        for line in self.tickets_file.read_text(encoding="utf-8").splitlines():
+            if  line.strip():
+                d = json.loads(line)
+                tickets.append(Ticket(**d))
+                
         return tickets
-        
+
     def next_ticket_id(self) -> str:
-        pass
-        
+        tickets = self.load_tickets()
+        if not tickets:
+            return "TKT-001"
+        nums = [int(t.ticket_id.split("-")[1]) for t in tickets]
+        next_num  = max(nums)+1
+        return f"TKT-{next_num:03d}"
+
     def append_ticket(self, ticket: Ticket) -> None:
-        pass
+        with  self.tickets_file.open("a", encoding="utf-8") as f:
+            f.write(json.dumps(ticket.__dict__, ensure_ascii=False) + "\n")
+        
         

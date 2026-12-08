@@ -41,7 +41,11 @@ from src.tools.search_policy import register as _reg_search_policy
 _reg_search_policy(mcp)
 
 # TODO (Episode 8): Register create_ticket tool
-# TODO (Episode 11): Register policy resources
+from  src.tools.create_ticket import register as _reg_create_ticket
+_reg_create_ticket(mcp)
+
+from src.resources.policy import register as _reg_policy_resources
+_reg_policy_resources(mcp)
 # TODO (Episode 13): Register prompt templates
 
 

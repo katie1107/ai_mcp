@@ -1,35 +1,36 @@
-"""
-Audit logger — TODO (Episode 14): Implement JSONL audit logging.
-
-asyncio.Lock()을 사용한 thread-safe 구현.
-"""
+"""JSONL audit logging with serialized writes between async tasks."""
 from __future__ import annotations
 
 from pathlib import Path
+import asyncio
+import json
+import time
+from datetime import datetime, timezone
 
 
 class AuditLogger:
     def __init__(self, log_dir: str | Path = "logs"):
-        # TODO: self._log_dir = Path(log_dir)
-        # TODO: 디렉토리 생성 (mkdir)
-        # TODO: self._lock = asyncio.Lock()
-        pass
+        self._log_dir = Path(log_dir)
+        self._log_dir.mkdir(parents=True, exist_ok=True)
+        self._lock = asyncio.Lock()
 
     @property
     def log_path(self) -> Path:
-        # TODO: self._log_dir / "audit.jsonl" 반환
-        pass
+        return self._log_dir / "audit.jsonl"
 
     def start_timer(self) -> float:
-        # TODO: time.perf_counter() 반환
-        pass
+        return time.perf_counter()
 
     def elapsed_ms(self, start: float) -> float:
-        # TODO: (현재 시간 - start) * 1000 계산
-        pass
+        return (time.perf_counter() - start) * 1000
 
     async def log(self, action: str, tool_name: str, **kwargs) -> None:
-        # TODO: timestamp, action, tool_name + kwargs로 entry 생성
-        # TODO: async with self._lock으로 동시 쓰기 방지
-        # TODO: JSONL 형식으로 append
-        pass
+        entry = {
+            **kwargs,
+            "timestamp": datetime.now(timezone.utc).isoformat(),
+            "action": action,
+            "tool_name": tool_name,
+        }
+        async with self._lock:
+            with self.log_path.open("a", encoding="utf-8") as stream:
+                stream.write(json.dumps(entry, ensure_ascii=False) + "\n")
