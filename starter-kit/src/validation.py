@@ -9,7 +9,8 @@ TODO (Episode 9): Implement validation functions.
 - validate_query(): 검색어 검증 (Injection, DoS)
 """
 from __future__ import annotations
-
+import re
+from src.models import ErrorCode, ToolError
 
 def sanitize_string(value: str, max_length: int = 500) -> str:
     # TODO: 1. 타입 체크
@@ -49,6 +50,15 @@ def validate_query(
     # TODO: min_length 이상인지 확인
     return query
 
+#Utility  function for  sanitizing query
+def  sanitize_query(query: str) -> str:
+    """Sanitize the input query to prevent SQL injection and other issues."""
+    # For simplicity, we can just strip leading/trailing whitespace and lower the case
+    sanitized_query = re.sub(r"\s+", " ", query.strip().lower())
+    if  not sanitized_query:
+        raise ToolError(ErrorCode.INVALID_ARGUMENT, "Search query must not be empty or whitespace.")
+    
+    return sanitized_query
 
 def validate_doc_id(doc_id: str) -> str:
     # TODO: 빈 값 검사

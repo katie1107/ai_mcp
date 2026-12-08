@@ -37,6 +37,9 @@ from src.tools.lookup_inventory import register as _reg_lookup_inventory
 _reg_lookup_inventory(mcp)
 
 # TODO (Episode 7): Register search_policy tool
+from src.tools.search_policy import register as _reg_search_policy
+_reg_search_policy(mcp)
+
 # TODO (Episode 8): Register create_ticket tool
 # TODO (Episode 11): Register policy resources
 # TODO (Episode 13): Register prompt templates
@@ -46,9 +49,8 @@ def main() -> None:
     parser = argparse.ArgumentParser()
     parser.add_argument("--transport", choices=["stdio", "streamable-http"], default="stdio")
     parser.add_argument("--host", default="0.0.0.0")
-    parser.add_argument("--port", type=int, default=8000)
+    parser.add_argument("--port", type=int, default=8080)
     args = parser.parse_args()
-
     
     if args.transport == "stdio":
         mcp.run(transport="stdio")

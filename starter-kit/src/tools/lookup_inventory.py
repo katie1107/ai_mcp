@@ -2,20 +2,11 @@
 from __future__ import annotations
 from mcp.server.mcpserver import Context
 import json
-import re
+from src.validation import  sanitize_query
 from src.models import ErrorCode, ToolError
 
 MAX_RESULTS = 10
 
-#Utility  function for  sanitizing query
-def  sanitize_query(query: str) -> str:
-    """Sanitize the input query to prevent SQL injection and other issues."""
-    # For simplicity, we can just strip leading/trailing whitespace and lower the case
-    sanitized_query = re.sub(r"\s+", " ", query.strip().lower())
-    if  not sanitized_query:
-        raise ToolError(ErrorCode.INVALID_ARGUMENT, "Search query must not be empty or whitespace.")
-    
-    return sanitized_query
 
 def register(mcp):
     @mcp.tool()

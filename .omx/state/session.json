@@ -1,9 +1,9 @@
 {
-  "session_id": "01a246a8-c913-77f1-b042-7407f5e7e62b",
-  "native_session_id": "01a246a8-c913-77f1-b042-7407f5e7e62b",
-  "started_at": "2026-12-05T14:43:42.163Z",
+  "session_id": "01a24bb6-9a20-7620-99cb-98de7b35aa7a",
+  "native_session_id": "01a24bb6-9a20-7620-99cb-98de7b35aa7a",
+  "started_at": "2026-12-06T14:16:56.530Z",
   "cwd": "E:\\hjko\\study\\ai_engineer\\ai_mcp",
   "state_root": "E:\\hjko\\study\\ai_engineer\\ai_mcp\\.omx\\state",
-  "pid": 23852,
+  "pid": 33304,
   "platform": "win32"
 }
