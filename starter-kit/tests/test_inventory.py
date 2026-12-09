@@ -14,7 +14,7 @@ import sqlite3
 
 import pytest
 
-from src.models import ErrorCode, ToolError
+from src.validation import ErrorCode, ToolError
 from src.validation import validate_query
 
 

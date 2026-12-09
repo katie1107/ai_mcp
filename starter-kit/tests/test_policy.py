@@ -16,7 +16,8 @@ from pathlib import Path
 
 import pytest
 
-from src.models import AppContext, ErrorCode, PolicyDoc, ToolError
+from src.models import AppContext, PolicyDoc
+from src.validation import ErrorCode, ToolError
 from src.validation import validate_doc_id
 
 

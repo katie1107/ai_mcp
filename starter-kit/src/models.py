@@ -8,33 +8,13 @@ import json
 import sqlite3
 import re
 from dataclasses import dataclass, field
-from enum import Enum
+
 from pathlib import Path
 from src.audit import AuditLogger
 
 from mcp.server.mcpserver.exceptions import ToolError as MCPToolError
 # 주의: src.validation 은 이 모듈의 ErrorCode/ToolError 를 import 하므로,
 # 여기서 모듈 최상단에 import 하면 순환 import 가 된다 → 사용하는 메서드 안에서 import 한다.
-
-
-class ErrorCode(str, Enum):
-    NOT_FOUND = "NOT_FOUND"
-    INVALID_ARGUMENT = "INVALID_ARGUMENT"
-    PERMISSION_DENIED = "PERMISSION_DENIED"
-    INTERNAL_ERROR = "INTERNAL_ERROR"
-    CONFLICT = "CONFLICT"
-    
-    # TODO (Episode 9): Add remaining error codes
-
-class ToolError(MCPToolError):
-    # mcp 2.x는 SDK의 ToolError를 상속한 예외만 메시지를 클라이언트에 전달한다.
-    # 일반 Exception이면 "Error executing tool <name>"만 보이고 메시지는 숨겨진다.
-    def __init__(self, code: ErrorCode, message: str) -> None:
-        self.code = code
-        self.message = message
-        super().__init__(f"[{code.value}] {message}")
-
-
 @dataclass
 class InventoryItem:
     item_id: str
@@ -53,6 +33,9 @@ class PolicyDoc:
     title: str
     path: Path
     tags: list[str] = field(default_factory=list)
+    # 기본값이 있어야 이 필드 없이 PolicyDoc 을 만드는 기존 코드(tests/conftest.py 등)가 깨지지 않는다
+    last_updated: str = ""
+    content: str = ""
     
 # TODO (Episode 8): Define Ticket dataclass
 @dataclass
@@ -136,6 +119,7 @@ class AppContext:
             validated_doc_id  = validate_doc_id(doc_id)
             title = validated_doc_id.replace("-", " ").title()
             tags: list[str] = []
+            last_updated = ""
             text = md_file.read_text(encoding="utf-8")
             fm_match = re.search(r"^---\s*\n(.*?)\n---", text, re.DOTALL)
             if fm_match:
@@ -146,7 +130,14 @@ class AppContext:
                     if line.startswith("tags:"):
                         raw = line.split(":",1)[1].strip().strip("[]")
                         tags = [t.strip() for t in raw.split(",")]
-            docs.append(PolicyDoc(doc_id=doc_id, title=title, path=md_file, tags=tags))
+
+                    # 문서의 수정일은 front matter 의 last_updated 값 (서버 기동 시각이 아님)
+                    if line.startswith("last_updated:"):
+                        last_updated = line.split(":",1)[1].strip()
+            content = text
+            docs.append(PolicyDoc(doc_id=doc_id, title=title, 
+                                  path=md_file, tags=tags ,
+                                  last_updated=last_updated, content=content))
         return docs    
 
     # TODO (Episode 8): Add tickets helpers (load_tickets, next_ticket_id, append_ticket)

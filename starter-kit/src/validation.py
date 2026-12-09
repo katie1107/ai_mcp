@@ -10,8 +10,10 @@ TODO (Episode 9): Implement validation functions.
 """
 from __future__ import annotations
 import re
-from src.models import ErrorCode, ToolError
+from enum import Enum
 from pathlib import Path
+
+from mcp.server.mcpserver.exceptions import ToolError as MCPToolError
 
 CONTROL_CHARS = re.compile(r"[\x00-\x08\x0b\x0c\x0e-\x1f\x7f]")
 DANGEROUS_PATTERNS = [
@@ -33,6 +35,24 @@ DANGEROUS_PATTERNS = [
     re.compile(r"<script", re.I),
     re.compile(r"javascript:", re.I),
 ]
+
+class ErrorCode(str, Enum):
+    NOT_FOUND = "NOT_FOUND"
+    INVALID_ARGUMENT = "INVALID_ARGUMENT"
+    PERMISSION_DENIED = "PERMISSION_DENIED"
+    INTERNAL_ERROR = "INTERNAL_ERROR"
+    CONFLICT = "CONFLICT"
+    
+    # TODO (Episode 9): Add remaining error codes
+
+class ToolError(MCPToolError):
+    # mcp 2.x는 SDK의 ToolError를 상속한 예외만 메시지를 클라이언트에 전달한다.
+    # 일반 Exception이면 "Error executing tool <name>"만 보이고 메시지는 숨겨진다.
+    def __init__(self, code: ErrorCode, message: str) -> None:
+        self.code = code
+        self.message = message
+        super().__init__(f"[{code.value}] {message}")
+        
 def sanitize_string(value: str, max_length: int = 500) -> str:
     # TODO: 1. 타입 체크
     if not isinstance(value,str):

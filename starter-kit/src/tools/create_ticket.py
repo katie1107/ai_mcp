@@ -2,8 +2,8 @@
 from __future__ import annotations
 import json
 from mcp.server.mcpserver import Context
-from  src.models import ToolError, ErrorCode, Ticket
-from src.validation import validate_ticket_input
+from src.models import Ticket
+from src.validation import validate_ticket_input, ToolError, ErrorCode
 import datetime
 
 def normalize_text(text: str) -> str:

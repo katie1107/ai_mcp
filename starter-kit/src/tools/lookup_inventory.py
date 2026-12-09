@@ -2,8 +2,7 @@
 from __future__ import annotations
 from mcp.server.mcpserver import Context
 import json
-from src.validation import  sanitize_query
-from src.models import ErrorCode, ToolError
+from src.validation import sanitize_query
 
 MAX_RESULTS = 10
 
