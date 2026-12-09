@@ -88,7 +88,8 @@ def demo_resources(mcp):
 from src.resources.policy import register as _reg_policy_resources
 _reg_policy_resources(mcp, get_app)
 # TODO (Episode 13): Register prompt templates
-
+from src.prompts.templates import register as _reg_prompt_templates
+_reg_prompt_templates(mcp)
 
 def main() -> None:
     parser = argparse.ArgumentParser()
