@@ -113,7 +113,7 @@ def sample_policies(tmp_path: Path) -> list[PolicyDoc]:
             path=security,
             tags=["security", "it", "compliance"],
             last_updated="2026-12-09",
-            content=remote_work.read_text(encoding="utf-8")
+            content=security.read_text(encoding="utf-8")
         ),
     ]
 

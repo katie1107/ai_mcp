@@ -60,7 +60,8 @@ def get_policy_content(policies: list[PolicyDoc], doc_id: str) -> dict:
                 "title":policy.title,
                 "content":policy.path.read_text(encoding="utf-8")
             }
-        raise  ToolError(ErrorCode.NOT_FOUND, f"Policy  {validated_doc_id} not found")
+    # 모든 문서를 다 확인한 뒤에야 '없음'이 확정된다 → raise 는 for 문 밖에 둔다
+    raise  ToolError(ErrorCode.NOT_FOUND, f"Policy  {validated_doc_id} not found")
 
 
 # ---------------------------------------------------------------------------

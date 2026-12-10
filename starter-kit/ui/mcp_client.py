@@ -22,7 +22,8 @@ from typing import Any
 
 from mcp import ClientSession, StdioServerParameters
 from mcp.client.stdio import stdio_client
-from mcp.client.streamable_http import streamablehttp_client
+# mcp 2.x: streamablehttp_client → streamable_http_client (반환값도 3개 → 2개)
+from mcp.client.streamable_http import streamable_http_client
 
 
 @dataclass
@@ -88,8 +89,8 @@ class MCPClient:
                 stdio_client(server_params)
             )
         elif self.transport == "streamable-http":
-            read_stream, write_stream, _ = await self._exit_stack.enter_async_context(
-                streamablehttp_client(self.http_url)
+            read_stream, write_stream = await self._exit_stack.enter_async_context(
+                streamable_http_client(self.http_url)
             )
         else:
             raise ValueError(f"Unknown transport: {self.transport}")
@@ -124,7 +125,8 @@ class MCPClient:
                 {
                     "name": t.name,
                     "description": t.description or "",
-                    "input_schema": t.inputSchema if hasattr(t, "inputSchema") else {},
+                    # mcp 2.x 타입은 snake_case 속성 (inputSchema → input_schema)
+                    "input_schema": t.input_schema or {"type": "object"},
                 }
                 for t in result.tools
             ]
@@ -166,7 +168,7 @@ class MCPClient:
                 else:
                     parts.append(str(content))
             text = "\n".join(parts)
-            if result.isError:
+            if result.is_error:  # mcp 2.x: isError → is_error
                 success = False
         except Exception as e:
             text = f"Error: {e}"

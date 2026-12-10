@@ -59,7 +59,7 @@ PROVIDERS: dict[str, dict] = {
     },
     "anthropic": {
         "label": "Anthropic Claude",
-        "model": "claude-sonnet-4-20250514",
+        "model": "claude-sonnet-5-5",  # 모델 ID 는 점(.)이 아니라 하이픈(-): claude-sonnet-5-5
         "env_key": "ANTHROPIC_API_KEY",
     },
     "google": {
@@ -378,14 +378,17 @@ def _render_chat_history(history: list[dict] | None) -> list[dict]:
 # ---------------------------------------------------------------------------
 # Gradio UI
 # ---------------------------------------------------------------------------
+# Gradio 6.0 부터 theme / css 는 gr.Blocks(...) 가 아니라 launch(...) 에 넘긴다
+UI_THEME = gr.themes.Soft()
+UI_CSS = """
+.log-panel { font-size: 0.85em; }
+.header { text-align: center; margin-bottom: 1em; }
+"""
+
+
 def build_ui() -> gr.Blocks:
     with gr.Blocks(
         title="Acme Internal Ops Assistant",
-        theme=gr.themes.Soft(),
-        css="""
-        .log-panel { font-size: 0.85em; }
-        .header { text-align: center; margin-bottom: 1em; }
-        """,
     ) as demo:
         gr.Markdown(
             "# 🏢 Acme Corp Internal Ops Assistant\n"
@@ -517,7 +520,8 @@ def build_ui() -> gr.Blocks:
 def main() -> None:
     env_path = PROJECT_ROOT / ".env"
     if env_path.exists():
-        for line in env_path.read_text().splitlines():
+        # Windows 기본 인코딩(cp949)으로 읽으면 주석의 '—' 같은 UTF-8 문자에서 깨진다
+        for line in env_path.read_text(encoding="utf-8").splitlines():
             line = line.strip()
             if line and not line.startswith("#") and "=" in line:
                 key, _, value = line.partition("=")
@@ -528,6 +532,8 @@ def main() -> None:
         server_name="0.0.0.0",
         server_port=7860,
         share=False,
+        theme=UI_THEME,
+        css=UI_CSS,
     )
 
 

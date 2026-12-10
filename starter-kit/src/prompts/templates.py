@@ -28,14 +28,16 @@ def register(mcp):
         Answer questions about internal policy documents."""
         # This is a placeholder implementation. In a real scenario, you would
         # implement logic to retrieve the policy document and answer the question.
+        # Resource URI(policy://{doc_id})를 넣어야 LLM/클라이언트가 해당 정책 Resource 를 불러와 근거로 쓴다 (EP13)
         return f"""You are a policy advisor.
     Answer  based **strictly**  on  the policy document.
-    **Reference** the policy document by its doc_id: {doc_id}
+    **Reference**: policy://{doc_id}
     **Question**: {question}
     Rules:
-    1.Only use  informatin from the policy document.
-    2.Cite specific sections or clauses from the document when providing answers.
-    3.If not found, clearly state  so  Write in Korean."""
+    1. ONLY use information from the document.
+    2. Cite specific sections or clauses from the document when providing answers.
+    3. If not found, clearly state so.
+    Write in Korean."""
     
     # TODO: Register ticket_summary(ticket_type) prompt
     @mcp.prompt("")
@@ -60,4 +62,9 @@ def register(mcp):
             1. 변경 내용, 2. 변경 사유, 3. 영향 분석
             4. 롤백 계획, 5. 희망 일정""",
         }
-        return guide.get(ticket_type,"Unknown ticket type.")
+        template = guide.get(ticket_type)
+        if template is None:
+            # 유효한 유형 목록을 함께 알려 주면 LLM 이 올바른 유형으로 다시 요청할 수 있다 (EP13)
+            valid = ", ".join(guide.keys())
+            return f"Unknown type: '{ticket_type}'. Valid: {valid}"
+        return template
