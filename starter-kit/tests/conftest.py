@@ -104,12 +104,16 @@ def sample_policies(tmp_path: Path) -> list[PolicyDoc]:
             title="재택근무 정책",
             path=remote_work,
             tags=["remote", "hr", "work-from-home"],
+            last_updated="2026-12-10",
+            content=remote_work.read_text(encoding="utf-8")
         ),
         PolicyDoc(
             doc_id="security-guidelines",
             title="보안 가이드라인",
             path=security,
             tags=["security", "it", "compliance"],
+            last_updated="2026-12-09",
+            content=remote_work.read_text(encoding="utf-8")
         ),
     ]
 
@@ -156,11 +160,11 @@ def sample_db(sample_inventory: list[InventoryItem]) -> sqlite3.Connection:
 
 
 # TODO: audit_logger fixture 추가
-#   - AuditLogger(log_dir=tmp_path / "logs") 반환
+#   - AuditLogger(log_path=tmp_path / "logs") 반환
 #   - from src.audit import AuditLogger
 @pytest.fixture
 def audit_logger(tmp_path: Path) -> AuditLogger:
-    return AuditLogger(log_dir=tmp_path / "logs")
+    return AuditLogger(log_path=tmp_path / "logs")
 
 # ---------------------------------------------------------------------------
 # 3단계: 통합 Fixture
@@ -174,7 +178,7 @@ def audit_logger(tmp_path: Path) -> AuditLogger:
 #         policies=sample_policies,
 #         policy_dir=tmp_path / "policies",
 #         tickets_file=tickets_file,
-#         audit_logger=AuditLogger(log_dir=tmp_path / "logs"),
+#         audit_logger=AuditLogger(log_path=tmp_path / "logs"),
 #     )
 def app_context(
     tmp_path: Path,

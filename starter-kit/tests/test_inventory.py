@@ -84,7 +84,7 @@ class TestInventorySearch:
         #           validate_query("")
         #       assert exc_info.value.code == ErrorCode.INVALID_ARGUMENT
         with pytest.raises(ToolError)  as exc_info:
-            validate_query
+            validate_query("")
         assert exc_info.value.code == ErrorCode.INVALID_ARGUMENT
 
     def test_query_with_extra_spaces(self, sample_db: sqlite3.Connection) -> None:

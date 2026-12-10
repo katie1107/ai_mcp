@@ -30,7 +30,7 @@ class TestAuditLogger:
   async def test_log_entry_format(self, audit_logger) -> None:
 #         """로그 엔트리에 올바른 필드가 포함되는지 확인."""
 #         # await audit_logger.log(...)
-#         # audit_logger.log_path.read_text()로 내용 읽기
+#         # audit_logger.log_file.read_text()로 내용 읽기
 #         # json.loads()로 파싱
 #         # assert entry["tool_name"] == "lookup_inventory"
     await  audit_logger.log(
@@ -41,7 +41,7 @@ class TestAuditLogger:
       success=True,
       duration_ms=10,
     )
-    content = audit_logger.log_path.read_text()
+    content = audit_logger.log_file.read_text()
     entry = json.loads(content.strip())
     assert entry["action"]=="tool_success"
     assert entry["tool_name"] =="lookup_inventory"
@@ -54,17 +54,23 @@ class TestAuditLogger:
 #         """여러 번 log 호출 시 JSONL 라인이 추가되는지 확인."""
 #         # 2번 log 호출 후 라인 수가 2인지 확인
     await audit_logger.log(
-      action="call_1",
-      tool_name="lookup_inventory",
-      success=True
+        action="call_1",
+        tool_name="lookup_inventory",
+        success=True,
+        duration_ms=10,
+        input_summary={'query': 'item_id=123'},
+        result_summary='Found 1 item',
     )
     await audit_logger.log(
-          action="call_2",
-          tool_name="create_ticket",
-          success=True
-        )
-    content = audit_logger.log_path.read_text()
+        action="call_2",
+        tool_name="create_ticket",
+        success=True,
+        duration_ms=10,
+        input_summary={'title':'test title','body':'test body','priority':'low'},
+        result_summary='Created ticket TKT-001',
+      )
+    content = audit_logger.log_file.read_text()
     entries = content.strip().splitlines()
     assert len(entries) == 2
-    assert  entries[0]["action"]=="call_1"
-    assert  entries[1]["action"]=="call_2"
+    assert json.loads(entries[0])["action"]=="call_1"
+    assert json.loads(entries[1])["action"]=="call_2"

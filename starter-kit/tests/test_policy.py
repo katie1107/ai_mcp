@@ -30,7 +30,14 @@ def build_policy_index(policies: list[PolicyDoc]) -> list[dict]:
     # TODO:
     #   각 PolicyDoc에서 doc_id, title, tags를 추출하여
     #   dict 리스트로 반환
-    pass
+    return [
+        {
+            "doc_id":policy.doc_id,
+            "title":policy.title,
+            "tags":policy.tags,
+        }
+        for  policy in policies
+    ]
 
 
 # ---------------------------------------------------------------------------
@@ -45,7 +52,15 @@ def get_policy_content(policies: list[PolicyDoc], doc_id: str) -> dict:
     #   3. 없으면 ToolError(ErrorCode.NOT_FOUND, ...) raise
     #   4. path.read_text()로 내용 읽기
     #   5. {"doc_id": ..., "title": ..., "content": ...} 반환
-    pass
+    validated_doc_id = validate_doc_id(doc_id)
+    for policy in policies:
+        if policy.doc_id == validated_doc_id:
+            return {
+                "doc_id":policy.doc_id,
+                "title":policy.title,
+                "content":policy.path.read_text(encoding="utf-8")
+            }
+        raise  ToolError(ErrorCode.NOT_FOUND, f"Policy  {validated_doc_id} not found")
 
 
 # ---------------------------------------------------------------------------
@@ -61,18 +76,31 @@ class TestPolicyIndex:
         #       assert len(index) == 2
         #       doc_ids = {entry["doc_id"] for entry in index}
         #       assert doc_ids == {"remote-work", "security-guidelines"}
-        pass
+        index = build_policy_index(sample_policies)
+        assert len(index) == 2
+        doc_ids = {entry["doc_id"] for entry in index}
+        assert doc_ids == {"remote-work", "security-guidelines"}
 
     def test_index_contains_expected_fields(self, sample_policies: list[PolicyDoc]) -> None:
         """각 엔트리에 doc_id, title, tags 필드가 있다."""
         # TODO: build_policy_index 후 각 entry에 필드 존재 확인
-        pass
+        index = build_policy_index(sample_policies)
+        for entry  in  index:
+            assert "doc_id" in entry
+            assert "title" in entry
+            assert "tags" in entry
 
     def test_index_serializes_to_json(self, sample_policies: list[PolicyDoc]) -> None:
         """인덱스가 유효한 JSON으로 직렬화된다."""
         # TODO: json.dumps → json.loads → len 확인
-        pass
-
+        index = build_policy_index(sample_policies)
+        serialized = json.dumps(index, ensure_ascii=False, indent=2)
+        deserialized =  json.loads(serialized)
+        assert  len(deserialized)  ==  len(index)
+        for entry in deserialized:
+            assert "doc_id" in entry
+            assert "title" in entry
+            assert "tags" in entry
 
 class TestPolicyDetail:
     """정책 상세 조회 + 경로 순회 방어 테스트."""
@@ -83,24 +111,35 @@ class TestPolicyDetail:
         #       assert result["doc_id"] == "remote-work"
         #       assert result["title"] == "재택근무 정책"
         #       assert "자격 요건" in result["content"]
-        pass
+        result =get_policy_content(sample_policies, "remote-work")
+        assert result["doc_id"] == "remote-work"
+        assert result["title"] == "재택근무 정책"
+        assert "자격 요건" in result["content"]
 
     def test_detail_not_found(self, sample_policies: list[PolicyDoc]) -> None:
         """존재하지 않는 doc_id는 ToolError(NOT_FOUND)를 발생시킨다."""
         # TODO: pytest.raises(ToolError), ErrorCode.NOT_FOUND 확인
-        pass
+        with pytest.raises(ToolError) as exc_info:
+            get_policy_content(sample_policies,"test-test-test")
+        assert exc_info.value.code == ErrorCode.NOT_FOUND
 
     def test_path_traversal_raises_error(self, sample_policies: list[PolicyDoc]) -> None:
         """경로 순회 공격(../)은 ToolError(INVALID_ARGUMENT)를 발생시킨다."""
         # TODO: get_policy_content(sample_policies, "../etc/passwd")
-        pass
-
+        with pytest.raises(ToolError) as exc_info:
+            get_policy_content(sample_policies, "../../etc/passwd")
+        assert exc_info.value.code == ErrorCode.INVALID_ARGUMENT
+        
     def test_path_traversal_with_dots(self, sample_policies: list[PolicyDoc]) -> None:
         """점(.)이 포함된 doc_id는 거부된다."""
         # TODO: get_policy_content(sample_policies, "some.file.md")
-        pass
-
+        with pytest.raises(ToolError) as exc_info:
+           get_policy_content(sample_policies, "some.file.md") 
+        assert exc_info.value.code == ErrorCode.INVALID_ARGUMENT
+        
     def test_path_traversal_with_slashes(self, sample_policies: list[PolicyDoc]) -> None:
         """슬래시(/)가 포함된 doc_id는 거부된다."""
         # TODO: get_policy_content(sample_policies, "foo/bar")
-        pass
+        with pytest.raises(ToolError) as exc_info:
+            get_policy_content(sample_policies, "foo/bar") 
+        assert exc_info.value.code == ErrorCode.INVALID_ARGUMENT

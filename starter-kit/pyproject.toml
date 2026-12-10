@@ -22,9 +22,9 @@ dev = [
     "pytest-cov>=7.1.0",
 ]
 
-[tools.pytest.ini_options]
+[tool.pytest.ini_options]
 asyncio_mode="auto"
-testpaths = ["tests]
+testpaths = ["tests"]
 
 [build-system]
 requires = ["hatchling"]
