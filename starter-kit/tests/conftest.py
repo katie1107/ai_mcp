@@ -18,7 +18,7 @@ from pathlib import Path
 import pytest
 
 from src.models import AppContext, InventoryItem, PolicyDoc
-
+from src.audit import AuditLogger
 
 # ---------------------------------------------------------------------------
 # 1단계: 데이터 Fixture
@@ -131,13 +131,36 @@ def sample_db(sample_inventory: list[InventoryItem]) -> sqlite3.Connection:
     #   6. return db
     db = sqlite3.connect(":memory:")
     db.row_factory = sqlite3.Row
+    db.execute("""CREATE TABLE inventory (item_id TEXT PRIMARY KEY, 
+                       name TEXT NOT NULL,
+                       category TEXT NOT NULL, 
+                       quantity INTEGER NOT NULL, 
+                       location TEXT NOT NULL, 
+                       status TEXT NOT NULL, last_updated TEXT NOT NULL)""")
+    for item in sample_inventory:
+        db.execute("""INSERT INTO inventory (
+            item_id, name,category,  quantity,location,status,last_updated
+        ) VALUES (?, ?, ?, ?, ?, ?, ?)""",
+                    (
+                        item.item_id,
+                        item.name,
+                        item.category,
+                        item.quantity,
+                        item.location,
+                        item.status,
+                        item.last_updated)
+                    )
+    db.commit()
+    
     return db
 
 
 # TODO: audit_logger fixture 추가
 #   - AuditLogger(log_dir=tmp_path / "logs") 반환
 #   - from src.audit import AuditLogger
-
+@pytest.fixture
+def audit_logger(tmp_path: Path) -> AuditLogger:
+    return AuditLogger(log_dir=tmp_path / "logs")
 
 # ---------------------------------------------------------------------------
 # 3단계: 통합 Fixture
@@ -153,3 +176,19 @@ def sample_db(sample_inventory: list[InventoryItem]) -> sqlite3.Connection:
 #         tickets_file=tickets_file,
 #         audit_logger=AuditLogger(log_dir=tmp_path / "logs"),
 #     )
+def app_context(
+    tmp_path: Path,
+    sample_db: sqlite3.Connection,
+    sample_policies: list[PolicyDoc],
+    audit_logger:AuditLogger,
+) -> AppContext:
+    tickets_file = tmp_path /  "tickets" /"tickets.jsonl"
+    tickets_file.parent.mkdir(parents=True, exist_ok=True)
+    
+    policy_dir = tmp_path / "policies"
+    policy_dir.mkdir(parents=True, exists_ok=True)
+    
+    return AppContext(db=sample_db, 
+                      policies=sample_policies,
+                      tickets_file= tickets_file,
+                      audit_logger=audit_logger)

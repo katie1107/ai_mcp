@@ -73,10 +73,15 @@ class AppContext:
         # for ticket management
         tickets_file = data_dir / "tickets"/ "tickets.jsonl"
         tickets_file.parent.mkdir(parents=True, exist_ok=True)
-
+        
+        # 생성자 인자 log_path 에는 로그 '폴더'를 넘긴다 (파일은 그 안의 audit.jsonl)
+        audit_logger = AuditLogger(log_path=base / "logs")
+        
         return cls(
-            db=db, policies=policies, tickets_file=tickets_file,
-            audit_logger=AuditLogger(base / "logs"),
+            db=db, 
+            policies=policies, 
+            tickets_file=tickets_file,
+            audit_logger=audit_logger
         )
 
     @staticmethod

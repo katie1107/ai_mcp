@@ -19,7 +19,12 @@ ops-assistant = "src.server:main"
 dev = [
     "pytest>=8.0",
     "pytest-asyncio>=0.23",
+    "pytest-cov>=7.1.0",
 ]
+
+[tools.pytest.ini_options]
+asyncio_mode="auto"
+testpaths = ["tests]
 
 [build-system]
 requires = ["hatchling"]

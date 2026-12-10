@@ -6,3 +6,4 @@
 {"ticket_id": "TKT-006", "title": "컴퓨터 고장 수리", "priority": "긴급", "body": "긴급입니다. 빨리 수리 바랍니다.", "status": "open", "created_at": "2026-03-22T06:06:36.728056+00:00", "idempotency_key": "ca5f0b58c48810b9", "assigned_to": null}
 {"ticket_id": "TKT-007", "title": "고장 수리건입니다", "priority": "critical", "body": "당장 고쳐  이자식들아\n당장!!!!!!", "status": "open", "created_at": "2026-03-23T13:46:52.471723+00:00", "idempotency_key": "76d72177f12d719f", "assigned_to": null}
 {"ticket_id": "TKT-008", "title": "컴퓨터 고장", "priority": "medium", "body": "컴퓨터  고장수리", "status": "open", "created_at": "2026-12-08T22:35:38.842966", "idempotency_key": "8881ff8f51a2e29f", "assigned_to": null}
+{"ticket_id": "TKT-009", "title": "모니터고장", "priority": "medium", "body": "모니터 고장나서 일을 할 수가 없다", "status": "open", "created_at": "2026-12-10T01:38:15.158777", "idempotency_key": "51f32e69cd9c473d", "assigned_to": null}

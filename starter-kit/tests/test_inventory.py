@@ -32,8 +32,14 @@ def search_inventory_db(db: sqlite3.Connection, query: str) -> list[dict]:
     #          WHERE LOWER(name) LIKE ? OR LOWER(category) LIKE ?
     #          LIMIT 10
     #   5. return [dict(row) for row in rows]
-    pass
-
+    validated = validate_query(query)
+    sanitized = re.sub(r"\s+", " ", validated).lower()
+    like_pattern = f"%{sanitized}%"
+    rows  = db.execute("""
+                       SELECT * FROM inventory
+              WHERE LOWER(name) LIKE ? OR LOWER(category) LIKE ?
+              LIMIT 10""",(like_pattern,like_pattern)).fetchall()
+    return [dict(row) for row in rows]
 
 # ---------------------------------------------------------------------------
 # Tests
@@ -47,35 +53,43 @@ class TestInventorySearch:
         # TODO: search_inventory_db(sample_db, "Laptop")
         #       assert len(results) == 1
         #       assert results[0]["item_id"] == "INV-001"
-        pass
+        results = search_inventory_db(sample_db, "Laptop")
+        assert len(results) == 1
+        assert results[0]["item_id"] == "INV-001"
 
     def test_search_by_category(self, sample_db: sqlite3.Connection) -> None:
         """카테고리로 검색하면 해당 카테고리의 모든 아이템이 반환된다."""
         # TODO: search_inventory_db(sample_db, "Electronics")
         #       assert len(results) == 2
-        pass
+        results = search_inventory_db(sample_db, "Electronics")
+        assert len(results) == 2
 
     def test_search_case_insensitive(self, sample_db: sqlite3.Connection) -> None:
         """대소문자 구분 없이 검색된다."""
         # TODO: search_inventory_db(sample_db, "CHAIR")
         #       assert len(results) == 1
-        pass
+        results = search_inventory_db(sample_db, "CHAIR")
+        assert len(results) == 1
 
     def test_search_no_results(self, sample_db: sqlite3.Connection) -> None:
         """존재하지 않는 검색어는 빈 리스트를 반환한다."""
         # TODO: search_inventory_db(sample_db, "Printer")
         #       assert len(results) == 0
-        pass
+        results = search_inventory_db(sample_db, "Printer")
+        assert len(results) == 0
 
     def test_empty_query_raises_tool_error(self) -> None:
         """빈 쿼리는 ToolError(INVALID_ARGUMENT)를 발생시킨다."""
         # TODO: with pytest.raises(ToolError) as exc_info:
         #           validate_query("")
         #       assert exc_info.value.code == ErrorCode.INVALID_ARGUMENT
-        pass
+        with pytest.raises(ToolError)  as exc_info:
+            validate_query
+        assert exc_info.value.code == ErrorCode.INVALID_ARGUMENT
 
     def test_query_with_extra_spaces(self, sample_db: sqlite3.Connection) -> None:
         """쿼리의 여분 공백이 정리된 후 검색된다."""
         # TODO: search_inventory_db(sample_db, "  office   chair  ")
         #       assert len(results) == 1
-        pass
+        results = search_inventory_db(sample_db, "  office   chair  ")
+        assert len(results) == 1

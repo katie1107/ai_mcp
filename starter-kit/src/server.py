@@ -5,6 +5,7 @@ TODO (Episode 4): Wire together tools, resources, and prompts.
 """
 from __future__ import annotations
 import argparse
+import sys
 from contextlib import asynccontextmanager
 from mcp.server.mcpserver import MCPServer
 
@@ -26,6 +27,8 @@ def get_app() -> AppContext:
 @asynccontextmanager
 async def app_lifespan(server: MCPServer):
     global _app
+    # stdio 모드에서 stdout 은 MCP JSON 메시지 전용 통로 → 디버그 출력은 반드시 stderr 로
+    print("server start", file=sys.stderr)
     ctx = AppContext.load()
     _app = ctx
     try:

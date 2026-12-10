@@ -2,7 +2,7 @@
 from __future__ import annotations
 import json
 from mcp.server.mcpserver import Context
-from src.models import Ticket
+from src.models import Ticket,AppContext
 from src.validation import validate_ticket_input, ToolError, ErrorCode
 import datetime
 
@@ -41,39 +41,56 @@ def register(mcp):
         Returns:
             Preview text (if confirm=False) or JSON of  the created ticket.
         """
-        # TODO: Validate inputs
-        validated_input = validate_ticket_input(title, body, priority)
-        title = validated_input["title"]
-        body = validated_input["body"]
-        priority = validated_input["priority"]
-        
-        # TODO: Preview mode (confirm=False)
-        if not confirm:
-            return f"Preview: Ticket title '{title}', body: '{body}', priority '{priority}'. Ask the user for confirmation before creating the ticket. Set confirm=True to create the ticket."
-        
-        # TODO: Idempotency check
-        idempotency_key = generate_idempotency_key(title, body)
-        duplicate = False
-        tickets = ctx.request_context.lifespan_context["app"].load_tickets()
-        for ticket in tickets:
-            # 기존 티켓은 공백 정리 전 방식으로 키가 저장돼 있을 수 있으므로,
-            # 저장된 키 대신 제목/내용으로 키를 다시 계산해 비교한다.
-            if generate_idempotency_key(ticket.title, ticket.body) == idempotency_key:
-                duplicate = True
-                break
-        if duplicate:
-            raise ToolError(ErrorCode.CONFLICT, f"Ticket already exists. Title: '{title}'")
-        # TODO: Create ticket
-        ticket_id = ctx.request_context.lifespan_context["app"].next_ticket_id()
-        now = datetime.datetime.now().isoformat()
-        ticket = Ticket(ticket_id=ticket_id, title=title, body=body, priority=priority, status="open", created_at=now, idempotency_key=idempotency_key)
-        ctx.request_context.lifespan_context["app"].append_ticket(ticket)
-        
-        await ctx.request_context.lifespan_context["app"].audit_logger.log(
-            action="create",
-            tool_name="create_ticket",
-            input_summary=f"title={title}, priority={priority}",
-            result_summary=f"Created ticket {ticket_id}",
-            success=True,
-        )
-        return json.dumps(ticket.__dict__, ensure_ascii=False, indent=2)
+        app: AppContext  = ctx.request_context.lifespan_context["app"]
+        logger  =  app.audit_logger
+        start_time = logger.start_timer()
+        try:
+            # TODO: Validate inputs
+            validated_input = validate_ticket_input(title, body, priority)
+            title = validated_input["title"]
+            body = validated_input["body"]
+            priority = validated_input["priority"]
+            
+            # TODO: Preview mode (confirm=False)
+            if not confirm:
+                return f"Preview: Ticket title '{title}', body: '{body}', priority '{priority}'. Ask the user for confirmation before creating the ticket. Set confirm=True to create the ticket."
+            
+            # TODO: Idempotency check
+            idempotency_key = generate_idempotency_key(title, body)
+            duplicate = False
+            tickets = ctx.request_context.lifespan_context["app"].load_tickets()
+            for ticket in tickets:
+                # 기존 티켓은 공백 정리 전 방식으로 키가 저장돼 있을 수 있으므로,
+                # 저장된 키 대신 제목/내용으로 키를 다시 계산해 비교한다.
+                if generate_idempotency_key(ticket.title, ticket.body) == idempotency_key:
+                    duplicate = True
+                    break
+            if duplicate:
+                raise ToolError(ErrorCode.CONFLICT, f"Ticket already exists. Title: '{title}'")
+            # TODO: Create ticket
+            ticket_id = ctx.request_context.lifespan_context["app"].next_ticket_id()
+            now = datetime.datetime.now().isoformat()
+            ticket = Ticket(ticket_id=ticket_id, title=title, body=body, priority=priority, status="open", created_at=now, idempotency_key=idempotency_key)
+            ctx.request_context.lifespan_context["app"].append_ticket(ticket)
+            
+            await logger.log(
+                action="tool_success",
+                tool_name  ="create_ticket",
+                input_summary={'title':title,'priority':priority},
+                result_summary=f"Created ticket {ticket_id}",
+                success = True,
+                duration_ms = logger.elapsed_ms(start_time)
+            )
+            return json.dumps(ticket.__dict__, ensure_ascii=False, indent=2)
+
+        except Exception as  e:
+            await logger.log(
+                action ="tool_error",
+                tool_name  ="create_ticket",
+                input_summary={'title':title,'priority':priority},
+                result_summary=f"Error: {e}",
+                success =  False,
+                duration_ms = logger.elapsed_ms(start_time)
+            )
+            # 로그만 남기고 삼키면 원래 에러(CONFLICT 등)가 클라이언트에 전달되지 않는다
+            raise

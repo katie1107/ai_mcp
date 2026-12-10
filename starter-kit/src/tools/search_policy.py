@@ -40,6 +40,7 @@ def calculate_relevance(query: str, metadata: dict, body: str) -> float:
     score += min(body_matching_count * 0.5, 3.0)
     
     return score
+
 def extract_snippet(body: str, query: str, context_chars: int = 100) -> str:
     """본문에서 키워드 주변 텍스트를 추출합니다."""
     q = query.lower()
@@ -72,50 +73,70 @@ def register(mcp):
         # TODO: Get AppContext from ctx
         app = ctx.request_context.lifespan_context["app"]
         app.policies
+        logger = app.audit_logger
+        start_time = logger.start_timer()
         
-        # TODO: sanitize_query로 입력 검증
-        sanitized =  sanitize_query(query)
-        results: list[dict] = []
+        try:
+            # TODO: sanitize_query로 입력 검증
+            sanitized =  sanitize_query(query)
+            results: list[dict] = []
 
-        for  policy_doc  in app.policies:
-            if  not policy_doc.path.exists():
-                continue
-            # TODO: parse_frontmatter()로 YAML 메타데이터/본문 분리
-            content = policy_doc.path.read_text(encoding="utf-8")
-            metadata,  body = parse_frontmatter(content)
-            # TODO: calculate_relevance()로 가중치 점수 계산
-            #       - 제목 매칭: x3
-            #       - 태그 매칭: x2
-            #       - 본문 매칭: 출현 횟수 x0.5 (최대 3점)
-            score  =  calculate_relevance(sanitized, metadata, body)
-            # TODO: extract_snippet()으로 키워드 주변 텍스트 추출
-            snippet  =  extract_snippet(body, sanitized)
-            if score  > 0:
-                results.append({
-                    "slug": policy_doc.doc_id,
-                    "title": metadata.get("title", policy_doc.doc_id),
-                    "tags": metadata.get("tags", []),
-                    # YAML은 2026-01-15를 date 객체로 읽으므로 JSON 직렬화를 위해 문자열로 변환
-                    "last_updated": str(metadata.get("last_updated", "")),
-                    "relevance_score": score,
-                    "snippet": snippet,
-                    "resource_uri": f"ops:{policy_doc.doc_id}"
-                })
-       
-        # TODO: 관련도 순 정렬 후 JSON 반환
-        #       결과 필드: slug, title, tags, last_updated,
-        #                  relevance_score, snippet, resource_uri
-        results.sort(key=lambda x: x["relevance_score"], reverse=True)
-        response = {
-            "query": sanitized,
-            "total_results": len(results),
-            "results": results
-        }
-        if  not  results:
-            response["suggestion"]  = "검색 결과가 없습니다.  다른  키워드를  시도해보세요."
-            
-        result_json  =  json.dumps(response, ensure_ascii=False, indent=2)
-        return  result_json
-    
-        # TODO: Add audit logging (Episode 14)
-        return "Not implemented yet"
+            for  policy_doc  in app.policies:
+                if  not policy_doc.path.exists():
+                    continue
+                # TODO: parse_frontmatter()로 YAML 메타데이터/본문 분리
+                content = policy_doc.path.read_text(encoding="utf-8")
+                metadata,  body = parse_frontmatter(content)
+                # TODO: calculate_relevance()로 가중치 점수 계산
+                #       - 제목 매칭: x3
+                #       - 태그 매칭: x2
+                #       - 본문 매칭: 출현 횟수 x0.5 (최대 3점)
+                score  =  calculate_relevance(sanitized, metadata, body)
+                # TODO: extract_snippet()으로 키워드 주변 텍스트 추출
+                snippet  =  extract_snippet(body, sanitized)
+                if score  > 0:
+                    results.append({
+                        "slug": policy_doc.doc_id,
+                        "title": metadata.get("title", policy_doc.doc_id),
+                        "tags": metadata.get("tags", []),
+                        # YAML은 2026-01-15를 date 객체로 읽으므로 JSON 직렬화를 위해 문자열로 변환
+                        "last_updated": str(metadata.get("last_updated", "")),
+                        "relevance_score": score,
+                        "snippet": snippet,
+                        "resource_uri": f"ops:{policy_doc.doc_id}"
+                    })
+        
+            # TODO: 관련도 순 정렬 후 JSON 반환
+            #       결과 필드: slug, title, tags, last_updated,
+            #                  relevance_score, snippet, resource_uri
+            results.sort(key=lambda x: x["relevance_score"], reverse=True)
+            response = {
+                "query": sanitized,
+                "total_results": len(results),
+                "results": results
+            }
+            if  not  results:
+                response["suggestion"]  = "검색 결과가 없습니다.  다른  키워드를  시도해보세요."
+                
+            result_json  =  json.dumps(response, ensure_ascii=False, indent=2)
+            await logger.log(
+                action="tool_success",
+                tool_name  ="search_policy",
+                input_summary={'query':query},
+                result_summary=result_json,
+                success = True,
+                duration_ms = logger.elapsed_ms(start_time)
+            )
+            return  result_json
+        except Exception as e:
+            await logger.log(
+                action="tool_error",
+                tool_name  ="search_policy",
+                input_summary={'query':query},
+                result_summary=f"Error: {e}",
+                success = False,
+                duration_ms = logger.elapsed_ms(start_time)
+            )
+            # 로그만 남기고 삼키면 원래 에러가 클라이언트에 전달되지 않는다
+            raise
+   
