@@ -18,3 +18,5 @@ jobs:
       - run: uv python install ${{ matrix.python-version }}
       - run: uv sync --dev
       - run: uv run pytest --tb=short -v
+      - name: Run linting
+        run: uv run ruff check src/ tests/

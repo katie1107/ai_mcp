@@ -180,17 +180,18 @@ def audit_logger(tmp_path: Path) -> AuditLogger:
 #         tickets_file=tickets_file,
 #         audit_logger=AuditLogger(log_path=tmp_path / "logs"),
 #     )
+@pytest.fixture
 def app_context(
     tmp_path: Path,
     sample_db: sqlite3.Connection,
     sample_policies: list[PolicyDoc],
     audit_logger:AuditLogger,
 ) -> AppContext:
-    tickets_file = tmp_path /  "tickets" /"tickets.jsonl"
+    tickets_file = tmp_path / "tickets" /"tickets.jsonl"
     tickets_file.parent.mkdir(parents=True, exist_ok=True)
     
     policy_dir = tmp_path / "policies"
-    policy_dir.mkdir(parents=True, exists_ok=True)
+    policy_dir.mkdir(parents=True, exist_ok=True)
     
     return AppContext(db=sample_db, 
                       policies=sample_policies,
